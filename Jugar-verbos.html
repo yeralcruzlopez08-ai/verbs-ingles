@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Formas de Verbos Inglés - Juego</title>
+<style>
+  :root{
+    --bg:#071428;
+    --card:#0f2a44;
+    --accent:#20c997;
+    --muted:#9fb3c8;
+    --glass: rgba(255,255,255,0.04);
+  }
+  *{box-sizing:border-box;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial;}
+  html,body{height:100%;margin:0;background:
+    radial-gradient(ellipse at 10% 10%, rgba(32,201,151,0.06) 0%, transparent 10%),
+    radial-gradient(ellipse at 90% 90%, rgba(32,201,151,0.02) 0%, transparent 20%),
+    var(--bg);
+    color:#e6f0f2;}
+  .container{max-width:920px;margin:32px auto;padding:24px;}
+  header{display:flex;align-items:center;gap:16px;margin-bottom:18px}
+  .logo{
+    width:64px;height:64px;border-radius:12px;background:
+    linear-gradient(135deg,#0ea5a5,#0b7285);
+    display:flex;align-items:center;justify-content:center;font-weight:700;
+    color:white;font-size:20px;box-shadow:0 8px 30px rgba(2,6,23,0.6);
+  }
+  h1{font-size:20px;margin:0}
+  p.lead{margin:0;color:var(--muted)}
+  .game{
+    background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    border-radius:14px;padding:20px;box-shadow:0 8px 30px rgba(2,6,23,0.6);
+    display:grid;grid-template-columns:1fr 320px;gap:20px;align-items:start;
+  }
+  .card{
+    background:linear-gradient(180deg, rgba(255,255,255,0.015), transparent);
+    border-radius:12px;padding:18px;border:1px solid rgba(255,255,255,0.03);
+  }
+  .stage{display:flex;flex-direction:column;gap:14px;}
+  .prompt{
+    display:flex;align-items:center;justify-content:space-between;
+    gap:12px;padding:14px;border-radius:10px;background:var(--glass);
+  }
+  .prompt .word{font-size:28px;font-weight:700}
+  .prompt .lang{color:var(--muted);font-weight:600}
+  .choices{display:flex;flex-direction:column;gap:12px}
+  .choice{
+    background:linear-gradient(90deg, rgba(255,255,255,0.015), rgba(255,255,255,0.01));
+    padding:14px;border-radius:10px;border:1px solid rgba(255,255,255,0.03);
+    display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;
+    transition:transform .12s ease, box-shadow .12s ease, border-color .12s ease;
+  }
+  .choice:hover{transform:translateY(-4px);box-shadow:0 10px 30px rgba(2,6,23,0.45)}
+  .choice.disabled{opacity:0.65;cursor:default;transform:none;box-shadow:none}
+  .choice .txt{font-weight:700}
+  .feedback{height:46px;display:flex;align-items:center;gap:12px;padding:8px;border-radius:8px}
+  .feedback .msg{font-weight:700}
+  .hud{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .stats{display:flex;gap:12px;align-items:center}
+  .pill{background:rgba(255,255,255,0.02);padding:8px 12px;border-radius:999px;border:1px solid rgba(255,255,255,0.03);font-weight:700}
+  .side{display:flex;flex-direction:column;gap:12px;}
+  .panel{padding:14px;border-radius:10px;background:linear-gradient(180deg, rgba(255,255,255,0.01), transparent);}
+  .big{font-size:34px;font-weight:800;color:var(--accent);text-align:center;padding:12px 8px;border-radius:8px;}
+  .controls{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+  button{
+    background:linear-gradient(180deg, #0b2940, #07202e);color:#e6f0f2;border:1px solid rgba(255,255,255,0.03);
+    padding:10px 12px;border-radius:10px;font-weight:700;cursor:pointer;
+  }
+  button.secondary{background:transparent;border:1px dashed rgba(255,255,255,0.04)}
+  button[disabled]{opacity:0.45;cursor:not-allowed}
+  .progressBar{height:10px;background:rgba(0,0,0,0.15);border-radius:999px;overflow:hidden}
+  .progressBar > i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),#53d1ff);width:0%}
+  .footer{margin-top:14px;color:var(--muted);font-size:13px;text-align:center}
+  .show-correct{border-color:rgba(45,211,111,0.9);background:linear-gradient(90deg, rgba(45,211,111,0.06), transparent)}
+  .show-wrong{border-color:rgba(255,107,107,0.9);background:linear-gradient(90deg, rgba(255,107,107,0.06), transparent)}
+  @media(max-width:880px){.game{grid-template-columns:1fr;} .side{order:2}}
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="logo">EN</div>
+    <div>
+      <h1>Formas del verbo en inglés — Juego educativo</h1>
+      <p class="lead">Selecciona la forma correcta. No puedes avanzar sin elegir una opción.</p>
+    </div>
+  </header>
+
+  <main class="game">
+    <section class="card stage">
+      <div class="hud">
+        <div class="stats">
+          <div class="pill">Pregunta <span id="index">1</span>/10</div>
+          <div class="pill">Aciertos <span id="score">0</span></div>
+        </div>
+        <div class="pill">Modo: <select id="mode">
+          <option value="en_to_es">Inglés → Español</option>
+          <option value="es_to_en">Español → Inglés</option>
+        </select></div>
+      </div>
+
+      <div class="prompt" aria-live="polite">
+        <div>
+          <div class="lang" id="promptLabel">Traduce:</div>
+          <div class="word" id="promptWord">--- </div>
+        </div>
+        <div style="text-align:right">
+          <div style="color:var(--muted);font-weight:700">Elige la forma correcta</div>
+          <div style="font-size:12px;color:var(--muted)">Past Simple vs Past Participle</div>
+        </div>
+      </div>
+
+      <div class="choices" id="choices"></div>
+
+      <div class="feedback card" id="feedback" style="display:none">
+        <div class="msg" id="feedbackMsg"></div>
+        <div style="margin-left:auto;color:var(--muted)" id="feedbackDetail"></div>
+      </div>
+
+      <div style="display:flex;justify-content:center;margin-top:6px">
+        <div class="progressBar" style="width:70%"><i id="bar"></i></div>
+      </div>
+
+      <div class="footer">Debes seleccionar una alternativa antes de avanzar. Buena práctica.</div>
+    </section>
+
+    <aside class="side">
+      <div class="panel card">
+        <div style="display:flex;align-items:center;justify-content:space-between">
+          <div>
+            <div style="color:var(--muted);font-weight:700">Resultado actual</div>
+            <div style="font-size:13px;color:var(--muted)">Se mostrará al responder</div>
+          </div>
+          <div class="big" id="resultBig">—</div>
+        </div>
+      </div>
+
+      <div class="panel card">
+        <div style="margin-bottom:8px;color:var(--muted);font-weight:700">Controles</div>
+        <div class="controls">
+          <button id="nextBtn" class="secondary" title="Siguiente" disabled>Siguiente</button>
+          <button id="restartBtn" title="Reiniciar juego">Reiniciar</button>
+          <button id="hintBtn" class="secondary" title="Escuchar palabra">Escuchar palabra</button>
+        </div>
+      </div>
+
+      <div class="panel card">
+        <div style="color:var(--muted);font-weight:700;margin-bottom:8px">Instrucciones</div>
+        <div style="font-size:13px;color:var(--muted);line-height:1.4">
+          Se muestra un verbo. Traduce mentalmente y elige entre dos opciones. El botón Siguiente estará bloqueado hasta que selecciones una alternativa.
+        </div>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<script>
+/* Verb list: solo con formas distintas */
+const VERBS = [
+  {inf: "be",    past: "was/were", pp: "been",     es: "ser/estar"},
+  {inf: "do",    past: "did",      pp: "done",     es: "hacer"},
+  {inf: "go",    past: "went",     pp: "gone",     es: "ir"},
+  {inf: "get",   past: "got",      pp: "gotten",   es: "obtener/recibir"},
+  {inf: "see",   past: "saw",      pp: "seen",     es: "ver"},
+  {inf: "come",  past: "came",     pp: "come",     es: "venir"},
+  {inf: "take",  past: "took",     pp: "taken",    es: "tomar"},
+  {inf: "write", past: "wrote",    pp: "written",  es: "escribir"},
+  {inf: "eat",   past: "ate",      pp: "eaten",    es: "comer"},
+  {inf: "drink", past: "drank",    pp: "drunk",    es: "beber"}
+];
+
+let pool = [];
+let current = null;
+let index = 0;
+let score = 0;
+let answered = false;
+
+/* UI elements */
+const promptWord = document.getElementById('promptWord');
+const promptLabel = document.getElementById('promptLabel');
+const choicesEl = document.getElementById('choices');
+const indexEl = document.getElementById('index');
+const scoreEl = document.getElementById('score');
+const feedback = document.getElementById('feedback');
+const feedbackMsg = document.getElementById('feedbackMsg');
+const feedbackDetail = document.getElementById('feedbackDetail');
+const resultBig = document.getElementById('resultBig');
+const bar = document.getElementById('bar');
+const modeSelect = document.getElementById('mode');
+const nextBtn = document.getElementById('nextBtn');
+const restartBtn = document.getElementById('restartBtn');
+const hintBtn = document.getElementById('hintBtn');
+
+/* Audio simple */
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+function beep(freq=440, duration=0.12, gain=0.08){
+  const o = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  o.type = 'sine';
+  o.frequency.value = freq;
+  g.gain.value = gain;
+  o.connect(g); g.connect(audioCtx.destination);
+  o.start();
+  o.stop(audioCtx.currentTime + duration);
+}
+function playCorrect(){ beep(720,0.09,0.06); setTimeout(()=>beep(980,0.07,0.04),80); }
+function playWrong(){ beep(240,0.18,0.12); }
+
+/* Utils */
+function shuffle(a){
+  for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; }
+  return a;
+}
+function resetPool(){
+  pool = shuffle([...VERBS]);
+  index = 0;
+  score = 0;
+  answered = false;
+  updateHUD();
+  bar.style.width = '0%';
+  nextBtn.disabled = true;
+}
+
+/* Generate next item */
+function nextItem(){
+  if(index >= VERBS.length){ showEnd(); return; }
+  answered = false;
+  nextBtn.disabled = true;
+  current = pool[index];
+  indexEl.textContent = index+1;
+
+  const targetType = Math.random() < 0.5 ? 'past' : 'pp';
+  current._targetType = targetType;
+
+  if(modeSelect.value === 'en_to_es'){
+    promptLabel.textContent = targetType === 'past' ? 'Selecciona el Past Simple de:' : 'Selecciona el Past Participle de:';
+    promptWord.textContent = current.inf;
+  } else {
+    promptLabel.textContent = targetType === 'past' ? 'Select the Past Simple of:' : 'Select the Past Participle of:';
+    promptWord.textContent = current.es;
+  }
+
+  renderChoices();
+  feedback.style.display = 'none';
+  resultBig.textContent = '—';
+}
+
+/* Render two choices: orden aleatorio */
+function renderChoices(){
+  choicesEl.innerHTML = '';
+  const optPast = {text: current.past, type: 'past'};
+  const optPP   = {text: current.pp,   type: 'pp'};
+  const order = shuffle([optPast, optPP]);
+
+  order.forEach((opt, i) => {
+    const btn = document.createElement('div');
+    btn.className = 'choice';
+    btn.tabIndex = 0;
+    btn.innerHTML = `<div class="txt">${opt.text}</div><div style="color:var(--muted);font-weight:700">Opción ${i+1}</div>`;
+    btn.addEventListener('click', ()=>selectOption(opt, btn));
+    btn.addEventListener('keydown', (e)=>{ if(e.key==='Enter' || e.key===' ') selectOption(opt, btn); });
+    choicesEl.appendChild(btn);
+  });
+}
+
+/* Selection handler: obliga a elegir para activar siguiente */
+function selectOption(option, el){
+  if(answered) return;
+  answered = true;
+
+  Array.from(choicesEl.children).forEach(c => c.classList.add('disabled'));
+
+  const correct = (option.type === current._targetType);
+  if(correct){
+    score++; updateHUD();
+    el.classList.add('show-correct');
+    feedback.style.display = 'flex';
+    feedbackMsg.textContent = modeSelect.value === 'en_to_es' ? '¡Correcto!' : 'Correct!';
+    feedbackDetail.textContent = `${current.inf} → ${option.type === 'past' ? current.past : current.pp}`;
+    resultBig.textContent = '¡Bien!';
+    playCorrect();
+  } else {
+    el.classList.add('show-wrong');
+    Array.from(choicesEl.children).forEach(c=>{
+      const txt = c.querySelector('.txt').textContent;
+      const targetTxt = current._targetType === 'past' ? current.past : current.pp;
+      if(txt === targetTxt){ c.classList.add('show-correct'); }
+    });
+    feedback.style.display = 'flex';
+    feedbackMsg.textContent = modeSelect.value === 'en_to_es' ? 'Incorrecto' : 'Wrong';
+    const correctForm = current._targetType === 'past' ? current.past : current.pp;
+    feedbackDetail.textContent = `${current.inf} → ${correctForm}`;
+    resultBig.textContent = 'Falló';
+    playWrong();
+  }
+
+  bar.style.width = `${((index+1) / VERBS.length) * 100}%`;
+  nextBtn.disabled = false; // habilitar siguiente solo después de responder
+}
+
+/* HUD update */
+function updateHUD(){
+  indexEl.textContent = Math.min(index+1, VERBS.length);
+  scoreEl.textContent = score;
+}
+
+/* Controls */
+nextBtn.addEventListener('click', ()=>{
+  if(!answered) return; // seguridad extra: no avanzar si no respondió
+  index++;
+  if(index < VERBS.length) nextItem(); else showEnd();
+});
+
+restartBtn.addEventListener('click', ()=>{
+  resetPool();
+  nextItem();
+  feedback.style.display = 'none';
+});
+
+hintBtn.addEventListener('click', ()=>{
+  if('speechSynthesis' in window){
+    const utter = new SpeechSynthesisUtterance(modeSelect.value === 'en_to_es' ? current.inf : current.es);
+    utter.lang = modeSelect.value === 'en_to_es' ? 'en-US' : 'es-ES';
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(utter);
+  } else { beep(520,0.1); setTimeout(()=>beep(640,0.08),140); }
+});
+
+/* End screen */
+function showEnd(){
+  promptWord.textContent = '¡Juego terminado!';
+  promptLabel.textContent = `Aciertos: ${score} / ${VERBS.length}`;
+  choicesEl.innerHTML = '';
+  feedback.style.display = 'flex';
+  feedbackMsg.textContent = 'Resumen';
+  feedbackDetail.textContent = `Has conseguido ${score} aciertos`;
+  resultBig.textContent = 'Fin';
+  nextBtn.disabled = true;
+}
+
+/* Init */
+resetPool();
+nextItem();
+
+/* Cambiar modo reinicia la ronda */
+modeSelect.addEventListener('change', ()=>{
+  resetPool();
+  nextItem();
+});
+</script>
+</body>
+</html>
